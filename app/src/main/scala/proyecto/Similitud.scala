@@ -101,26 +101,50 @@ object Similitud {
    * El mapa de cada fragmento al conjunto de documentos donde aparece, con los
    * documentos identificados por su posición en el vector de huellas.
    */
-  def indiceInvertido(hs: Vector[Huella]): Indice = ???
+
+  def indiceInvertido(hs: Vector[Huella]): Indice =
+    hs.zipWithIndex.foldLeft(Map.empty[Fragmento, Set[Int]]) {
+      case (idx, (h, i)) =>
+        h.foldLeft(idx) { (acc, g) =>
+          acc.updated(g, acc.getOrElse(g, Set.empty[Int]) + i)
+        }
+  }
 
   /**
    * Las parejas que comparten al menos un fragmento, sin repetir y ordenadas.
    * Una misma pareja puede salir de varias entradas del índice.
    */
-  def parejasCandidatas(idx: Indice): Vector[Pareja] = ???
+  def parejasCandidatas(idx: Indice): Vector[Pareja] =
+    idx.values.foldLeft(Set.empty[Pareja]) { (acc, docs) =>
+      acc ++ (for {
+        i <- docs
+        j <- docs
+        if i < j
+      } yield (i, j))
+  }.toVector.sorted
 
   /**
    * Las mediciones que alcanzan el umbral, de mayor a menor similitud y
    * truncadas a p. Los empates se rompen por posición, de modo que el
    * resultado no dependa del orden en que llegaron las mediciones.
    */
-  def ranking(ss: Vector[Medicion], umbral: Double, p: Int): Vector[Medicion] = ???
+  def ranking(ss: Vector[Medicion], umbral: Double, p: Int): Vector[Medicion] =
+    ss.filter(m => m._3 >= umbral)
+      .sortBy(m => (-m._3, m._1, m._2))
+      .take(p)
 
   /** Solución directa: compara las n (n - 1) / 2 parejas. */
   def detectarDirecto(c: Corpus, k: Int, umbral: Double,
-                      p: Int): Vector[Medicion] = ???
+                      p: Int): Vector[Medicion] = {
+    val hs = huellas(c, k)
+    ranking(similitudes(hs, parejas(c.length)), umbral, p)
+  }
 
   /** Solución con índice: compara solo las parejas candidatas. */
   def detectarConIndice(c: Corpus, k: Int, umbral: Double,
-                        p: Int): Vector[Medicion] = ???
+                        p: Int): Vector[Medicion] = {
+    val hs = huellas(c, k)
+    val candidatas = parejasCandidatas(indiceInvertido(hs))
+    ranking(similitudes(hs, candidatas), umbral, p)
+  }
 }
