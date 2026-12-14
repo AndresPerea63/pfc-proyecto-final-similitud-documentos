@@ -1,131 +1,33 @@
-# Algoritmo Factorial con Recursión de Cola
+## Índice invertido y soluciones completas
 
-## Definición del Algoritmo
+Estas funciones no son recursivas: usan funciones de alto orden sobre colecciones inmutables.
 
-```Scala
-def factorial(n: Int): BigInt = {
-  @annotation.tailrec
-  def loop(x: Int, acumulador: BigInt): BigInt = {
-    if (x <= 1) acumulador
-    else loop(x - 1, acumulador * x)
-  }
-  loop(n, 1)
-}
-```
+- `indiceInvertido`: dos `foldLeft` anidados, uno sobre las huellas (con `zipWithIndex`) y otro sobre los fragmentos de cada huella.
+- `parejasCandidatas`: un `foldLeft` sobre los conjuntos del índice. La expresión `for` con `yield` se traduce a `docs.flatMap(i => docs.withFilter(j => i < j).map(j => (i, j)))`.
+- `ranking`: `filter`, `sortBy` y `take`.
+- `detectarDirecto` y `detectarConIndice`: composición de las funciones anteriores.
 
-* La función `factorial` calcula el factorial de un número `n` utilizando **recursión de cola**.
-* La función interna `loop` es la que hace la recursión:
+### Ejemplo
 
-  * Recibe dos parámetros:
+Huellas: $`H_0 = \{a, b\}`$, $`H_1 = \{b, c\}`$, $`H_2 = \{a\}`$.
 
-    * `x`: el valor actual decreciente hasta llegar a 1.
-    * `acumulador`: donde se guarda el resultado parcial en cada paso.
-* El decorador `@annotation.tailrec` obliga a que la función sea optimizada como recursión de cola, es decir, **no se acumulan llamados en la pila**.
+| Paso | Huella procesada | Acumulador del índice |
+|---|---|---|
+| 0 | ninguna | vacío |
+| 1 | $`H_0`$ | a → {0}, b → {0} |
+| 2 | $`H_1`$ | a → {0}, b → {0,1}, c → {1} |
+| 3 | $`H_2`$ | a → {0,2}, b → {0,1}, c → {1} |
 
-## Explicación paso a paso
+De `a` sale la pareja (0,2), de `b` la (0,1) y de `c` ninguna. Resultado: `Vector((0,1), (0,2))`. La pareja (1,2) no se compara.
 
-### Caso base
-
-```Scala
-if (x <= 1) acumulador
-```
-
-Cuando `x` llega a `1`, la función retorna directamente el valor acumulado, evitando más llamadas.
-
-### Caso recursivo
-
-```Scala
-loop(x - 1, acumulador * x)
-```
-
-En cada llamada:
-
-* Se reduce el valor de `x` en 1.
-* Se multiplica el acumulador por `x` y se pasa a la siguiente iteración.
-* Como es recursión de cola, la llamada recursiva es la **última instrucción** en ejecutarse, lo que permite a Scala optimizar la pila.
-
----
-
-## Llamados de pila en recursión de cola
-
-Ejemplo:
-
-```Scala
-factorial(5)
-```
-
-### Paso 1: Llamada inicial
-
-```Scala
-loop(5, 1)
-```
-
-### Paso 2: Primera iteración
-
-```Scala
-loop(4, 5)   // acumulador = 1 * 5
-```
-
-### Paso 3: Segunda iteración
-
-```Scala
-loop(3, 20)  // acumulador = 5 * 4
-```
-
-### Paso 4: Tercera iteración
-
-```Scala
-loop(2, 60)  // acumulador = 20 * 3
-```
-
-### Paso 5: Cuarta iteración
-
-```Scala
-loop(1, 120) // acumulador = 60 * 2
-```
-
-### Paso 6: Caso base
-
-```Scala
-return 120
-```
-
----
-
-## Diferencia con recursión normal
-
-* En **recursión normal** cada llamada queda en la pila esperando a que termine la siguiente, lo que puede causar desbordamiento si `n` es muy grande.
-* En **recursión de cola**, el compilador transforma el proceso en un **bucle optimizado**, por lo que no se guarda cada llamada en la pila y el algoritmo puede ejecutarse para valores muy grandes sin problema.
-
----
-
-## Ejemplo de uso
-
-```Scala
-val resultado = factorial(5)
-println(resultado)  // 120
-```
-
-El resultado de `factorial(5)` es `120`.
-
-
-## Diagrama de llamados de pila con recursión de cola
+Las similitudes son $`J(H_0,H_1) = 1/3`$ y $`J(H_0,H_2) = 1/2`$. Con $`\tau = 0.2`$ y $`p = 5`$, el ranking es `(0,2,0.5)`, `(0,1,0.333)`.
 
 ```mermaid
-sequenceDiagram
-    participant Main as factorial(5)
-    participant L1 as loop(5, 1)
-    participant L2 as loop(4, 5)
-    participant L3 as loop(3, 20)
-    participant L4 as loop(2, 60)
-    participant L5 as loop(1, 120)
-
-    Main->>L1: llamada inicial
-    L1->>L2: tail call con (4, 5)
-    L2->>L3: tail call con (3, 20)
-    L3->>L4: tail call con (2, 60)
-    L4->>L5: tail call con (1, 120)
-    L5-->>Main: return 120
+flowchart TD
+    A["huellas(c, k)"] --> B["indiceInvertido(hs)"]
+    B --> C["parejasCandidatas(idx): (0,1), (0,2)"]
+    C --> D["similitudes(hs, candidatas)"]
+    D --> E["ranking(ss, 0.2, 5): (0,2), (0,1)"]
 ```
 
 
