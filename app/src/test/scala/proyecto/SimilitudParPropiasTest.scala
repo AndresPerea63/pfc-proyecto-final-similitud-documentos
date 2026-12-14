@@ -229,4 +229,146 @@ class SimilitudParPropiasTest extends AnyFunSuite {
       detectarDirectoPar(c, 3, 0.05, 15, corte) == directo &&
         detectarConIndicePar(c, 3, 0.05, 15, corte) == directo))
   }
+
+
+  // ------------------------------------- índice, ranking y soluciones completas
+
+  val eps = 1e-9
+
+  // Fragmentos y huellas armados a mano.
+  val fa: Fragmento = Vector("a")
+  val fb: Fragmento = Vector("b")
+  val fc: Fragmento = Vector("c")
+
+  // Con k = 2: J(x, y) = 1, J(x, z) = 0.2, J(x, w) = 0
+  val x: Documento = ("x", Vector("u", "v", "w", "x"))
+  val y: Documento = ("y", Vector("u", "v", "w", "x"))
+  val z: Documento = ("z", Vector("u", "v", "y", "z"))
+  val w: Documento = ("w", Vector("m", "n"))
+
+  def posiciones(r: Vector[Medicion]): Vector[Pareja] = r.map(m => (m._1, m._2))
+
+  // --- indiceInvertido ---
+
+  test("indiceInvertido: sin huellas da índice vacío") {
+    assert(indiceInvertido(Vector()) == Map.empty[Fragmento, Set[Int]])
+  }
+
+  test("indiceInvertido: un documento apunta a la posición 0") {
+    assert(indiceInvertido(Vector(Set(fa, fb))) == Map(fa -> Set(0), fb -> Set(0)))
+  }
+
+  test("indiceInvertido: huellas disjuntas no mezclan documentos") {
+    assert(indiceInvertido(Vector(Set(fa), Set(fb))) ==
+      Map(fa -> Set(0), fb -> Set(1)))
+  }
+
+  test("indiceInvertido: un fragmento compartido junta las posiciones") {
+    assert(indiceInvertido(Vector(Set(fa), Set(fb), Set(fa))) ==
+      Map(fa -> Set(0, 2), fb -> Set(1)))
+  }
+
+  test("indiceInvertido: una huella vacía no corre las posiciones") {
+    assert(indiceInvertido(Vector(Set[Fragmento](), Set(fa))) == Map(fa -> Set(1)))
+  }
+
+  // --- parejasCandidatas ---
+
+  test("parejasCandidatas: índice vacío") {
+    assert(parejasCandidatas(Map()) == Vector())
+  }
+
+  test("parejasCandidatas: sin fragmentos compartidos no hay parejas") {
+    assert(parejasCandidatas(Map(fa -> Set(0), fb -> Set(1))) == Vector())
+  }
+
+  test("parejasCandidatas: tres documentos dan tres parejas con i < j") {
+    assert(parejasCandidatas(Map(fa -> Set(2, 0, 1))) ==
+      Vector((0, 1), (0, 2), (1, 2)))
+  }
+
+  test("parejasCandidatas: una pareja repetida aparece una vez") {
+    assert(parejasCandidatas(Map(fa -> Set(0, 1), fb -> Set(0, 1))) ==
+      Vector((0, 1)))
+  }
+
+  test("parejasCandidatas: la salida queda ordenada") {
+    assert(parejasCandidatas(Map(fa -> Set(3, 4), fb -> Set(0, 2), fc -> Set(1, 2))) ==
+      Vector((0, 2), (1, 2), (3, 4)))
+  }
+
+  // --- ranking ---
+
+  test("ranking: sin mediciones") {
+    assert(ranking(Vector(), 0.5, 3) == Vector())
+  }
+
+  test("ranking: el umbral es inclusivo") {
+    assert(ranking(Vector((0, 1, 0.5), (0, 2, 0.49)), 0.5, 3) ==
+      Vector((0, 1, 0.5)))
+  }
+
+  test("ranking: los empates se rompen por posición") {
+    val ms = Vector((1, 2, 0.5), (0, 3, 0.5), (0, 1, 0.5))
+    assert(posiciones(ranking(ms, 0.0, 3)) == Vector((0, 1), (0, 3), (1, 2)))
+  }
+
+  test("ranking: si nadie alcanza el umbral queda vacío") {
+    assert(ranking(Vector((0, 1, 0.2)), 0.9, 3) == Vector())
+  }
+
+  test("ranking: trunca después de ordenar") {
+    assert(ranking(Vector((0, 1, 0.1), (0, 2, 0.8)), 0.0, 1) ==
+      Vector((0, 2, 0.8)))
+  }
+
+  // --- detectarDirecto ---
+
+  test("detectarDirecto: documentos idénticos dan 1.0") {
+    assert(detectarDirecto(Vector(x, y), 2, 0.1, 5) == Vector((0, 1, 1.0)))
+  }
+
+  test("detectarDirecto: documentos sin nada en común") {
+    assert(detectarDirecto(Vector(x, w), 2, 0.1, 5) == Vector())
+  }
+
+  test("detectarDirecto: coincidencia parcial de 1 sobre 5") {
+    val r = detectarDirecto(Vector(x, z), 2, 0.1, 5)
+    assert(posiciones(r) == Vector((0, 1)) && math.abs(r.head._3 - 0.2) < eps)
+  }
+
+  test("detectarDirecto: ordena por similitud y luego por posición") {
+    assert(posiciones(detectarDirecto(Vector(x, z, y), 2, 0.1, 5)) ==
+      Vector((0, 2), (0, 1), (1, 2)))
+  }
+
+  test("detectarDirecto: con umbral 0 incluye parejas de similitud 0") {
+    assert(detectarDirecto(Vector(x, w), 2, 0.0, 5) == Vector((0, 1, 0.0)))
+  }
+
+  // --- detectarConIndice ---
+
+  test("detectarConIndice: documentos idénticos dan 1.0") {
+    assert(detectarConIndice(Vector(x, y), 2, 0.1, 5) == Vector((0, 1, 1.0)))
+  }
+
+  test("detectarConIndice: sin nada en común no hay candidatas") {
+    assert(detectarConIndice(Vector(x, w), 2, 0.1, 5) == Vector())
+  }
+
+  test("detectarConIndice: corpus vacío y de un documento") {
+    assert(detectarConIndice(Vector(), 2, 0.1, 5) == Vector())
+    assert(detectarConIndice(Vector(x), 2, 0.1, 5) == Vector())
+  }
+
+  test("detectarConIndice: coincide con la directa") {
+    val c = Vector(x, z, y, w)
+    assert(detectarConIndice(c, 2, 0.1, 5) == detectarDirecto(c, 2, 0.1, 5))
+  }
+
+  test("detectarConIndice: las copias parciales quedan de primeras") {
+    val c = corpusConCopias(10, 200, 1000, 2, 0.8)
+    assert(posiciones(detectarConIndice(c, 3, 0.3, 2)).toSet ==
+      Set((0, 10), (1, 11)))
+  }
 }
