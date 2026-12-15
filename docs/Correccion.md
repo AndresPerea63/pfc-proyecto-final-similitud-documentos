@@ -1,3 +1,46 @@
+
+# Informe de Corrección
+
+## Integrantes
+
+| Nombre completo | Código |
+|---|---|
+| Diego Fernando Perez | 2559956 |
+| Andrés David Perea Ríos | 2559770 |
+| Santiago Romero Restrepo | 2559949 |
+
+## Funciones base secuenciales
+
+### `normalizar`
+Especificación: dada una cadena $`S`$, retorna el vector de palabras alfanuméricas maximales en minúscula. `toLowerCase` lleva cada carácter a minúscula; `map` proyecta todo carácter con `!isLetterOrDigit` a `' '`; `split(' ')` parte por espacios y `filter(_.nonEmpty)` elimina cadenas vacías generadas por separadores contiguos.
+
+### `fragmentos`
+Demostración por inducción estructural sobre $`t = |ts|`$ para $`k \ge 1`$:
+- **Caso base** ($`t < k`$): la guarda `ts.length < k` retorna `Vector()`, con $`0`$ elementos.
+- **Hipótesis inductiva**: para $`ts'`$ de tamaño $`t - 1 \ge k - 1`$, `fragmentos(ts', k)` retorna los $`t - k`$ fragmentos consecutivos en orden.
+- **Paso inductivo** ($`t \ge k`$): `ts.take(k)` es $`g_0 = \langle w_0, \dots, w_{k-1} \rangle`$. Al anteponerlo con `+:` al resultado de `fragmentos(ts.tail, k)` ($`\langle g_1, \dots, g_{t-k} \rangle`$), se obtiene $`\langle g_0, \dots, g_{t-k} \rangle`$ de longitud $`t - k + 1`$. $`\blacksquare`$
+
+### `huella`, `huellas` y Propiedad de cota del tamaño de la huella
+`huella(d, k)` convierte el vector de $`t - k + 1`$ fragmentos en un conjunto $`H_k(d)`$.
+
+**Propiedad:** Para todo documento $`d`$ con $`t \ge k`$, se cumple $`|H_k(d)| \le t - k + 1`$, con igualdad si y solo si todos los fragmentos son distintos.
+*Demostración:* Sea $`f: \{0, \dots, t-k\} \to \text{Fragmento}`$ definida por $`f(i) = g_i`$. El tamaño de la imagen de una función nunca supera el de su dominio: $`|H_k(d)| = |\text{Im}(f)| \le t - k + 1`$. Como el dominio es finito, $`|\text{Im}(f)| = t - k + 1`$ ocurre si y solo si $`f`$ es inyectiva, es decir, $`i \neq j \implies g_i \neq g_j`$ (no hay fragmentos repetidos). $`\blacksquare`$
+
+`huellas(c, k)` aplica `map` sobre $`C`$, preservando longitud y orden: $`\text{huellas}(C, k)[i] = H_k(d_i)`$.
+
+### `jaccard`
+Dados $`A = h_1`$ y $`B = h_2`$, calcula $`I = |A \cap B|`$ y $`U = |A| + |B| - |A \cap B| = |A \cup B|`$. Si $`U = 0`$ (ambas vacías), retorna `0.0` evitando división por cero; en otro caso retorna $`I / U \in [0, 1]`$.
+
+### `parejas` y `similitudes`
+`parejas(n)` genera todos los pares $`(i, j)`$ con $`0 \le i < j < n`$. La cantidad total es $`\sum_{i=0}^{n-1} (n - 1 - i) = \frac{n(n-1)}{2}`$, ordenados lexicográficamente y sin duplicados. `similitudes` aplica `jaccard` sobre cada par conservando el orden.
+
+### Corrección de las funciones paralelas
+- `huellasPar`: `splitAt` particiona sin pérdida ni reordenamiento y `++` recompone el vector en el orden original.
+- `similitudesPar`: tanto el caso base (`similitudes`) como la concatenación de mitades (`ri ++ rd`) preservan exactamente el orden de `ps`.
+- `indiceInvertidoPar`: los documentos de la mitad derecha tienen índice local $`j \in [0, n - \text{mitad})`$ que corresponde al índice global $`j + \text{mitad}`$. Tras desplazar los índices, `fusionar` realiza la unión de conjuntos por clave, operación asociativa y conmutativa, garantizando $`\text{indiceInvertidoPar}(hs) = \text{indiceInvertido}(hs)`$.
+
+---
+
 ## Índice invertido, ranking y soluciones completas
 
 Notación: $`hs = \langle H_0, \dots, H_{n-1} \rangle`$ es el vector de huellas y $`J`$ el índice de Jaccard.

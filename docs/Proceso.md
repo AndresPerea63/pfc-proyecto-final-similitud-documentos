@@ -1,3 +1,42 @@
+# Informe de Procesos
+
+## Integrantes
+
+| Nombre completo | Código |
+|---|---|
+| Diego Fernando Perez | 2559956 |
+| Andrés David Perea Ríos | 2559770 |
+| Santiago Romero Restrepo | 2559949 |
+
+## Funciones base secuenciales
+
+### `normalizar`
+No es recursiva. Encadena transformaciones sobre colecciones inmutables: `toLowerCase` convierte los caracteres, `map` reemplaza los no alfanuméricos por espacios, `split` particiona en arreglo y `filter(_.nonEmpty).toVector` descarta vacíos y construye el `Vector[String]`.
+
+### `fragmentos`
+Es la única función **recursiva lineal** del proyecto. En cada paso extrae la ventana inicial con `ts.take(k)` y la antepone (`+:`) a la llamada recursiva sobre `ts.tail` hasta que `ts.length < k`.
+
+#### Ejemplo: `fragmentos(Vector("el", "gato", "duerme", "en"), 3)`
+
+| Paso | Llamada en pila | Estado / Retorno |
+|---|---|---|
+| 1 | `fragmentos([el, gato, duerme, en], 3)` | Pendiente: `[el, gato, duerme] +: ?` |
+| 2 | `fragmentos([gato, duerme, en], 3)` | Pendiente: `[gato, duerme, en] +: ?` |
+| 3 | `fragmentos([duerme, en], 3)` | Caso base ($`2 < 3`$) $\rightarrow$ `Vector()` |
+| 4 | Retorno paso 2 | `Vector([gato, duerme, en])` |
+| 5 | Retorno paso 1 | `Vector([el, gato, duerme], [gato, duerme, en])` |
+
+```mermaid
+graph TD
+    subgraph Expansion ["Expansión de la pila"]
+        C1["fragmentos([el, gato, duerme, en], 3)"] --> C2["fragmentos([gato, duerme, en], 3)"]
+        C2 --> C3["fragmentos([duerme, en], 3) -> Base: Vector()"]
+    end
+    subgraph Retorno ["Despliegue y construcción"]
+        C3 -.-> R2["Vector([gato, duerme, en])"]
+        R2 -.-> R1["Vector([el, gato, duerme], [gato, duerme, en])"]
+    end
+
 ## Índice invertido y soluciones completas
 
 Estas funciones no son recursivas: usan funciones de alto orden sobre colecciones inmutables.
