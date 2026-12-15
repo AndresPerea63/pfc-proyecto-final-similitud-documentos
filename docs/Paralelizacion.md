@@ -142,6 +142,8 @@ Esa variante es 1.5 veces más rápida que la secuencial, contra 1.13 a 1.16 vec
 
 Otra razón de que las etapas paralelas no aprovechen los 4 núcleos es que `huellasPar` e `indiceInvertidoPar` parten el trabajo una sola vez en dos mitades, así que crean como máximo 2 tareas.
 
+(Algunas mediciones se hicieron con una funcion temporal fuera del repo)
+
 **6. Ley de Amdahl.** La fracción secuencial se midió, no se supuso: sale de la tabla de etapas de `detectarConIndice` (secuencial, $`n = 400`$), que imprime la función `etapasConIndice` de `Benchmark.scala`:
 
 | Etapa | Tiempo (ms) | Fracción (%) |
